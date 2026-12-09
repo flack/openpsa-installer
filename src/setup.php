@@ -9,7 +9,6 @@
 namespace openpsa\installer;
 
 use midgard\portable\api\config;
-use midgard\portable\command\schema;
 use midgard\portable\driver;
 use midgard\portable\storage\connection;
 use Symfony\Component\Console\Input\InputInterface;
@@ -194,7 +193,11 @@ class setup
         }
 
         $input = new ArrayInput(['command' => 'schema']);
-        $schema = new schema;
+        // midgard-portable moved the command to a new namespace after 1.10
+        $class = class_exists(\midgard\portable\console\command\schema::class)
+            ? \midgard\portable\console\command\schema::class
+            : \midgard\portable\command\schema::class;
+        $schema = new $class;
         $schema->connected = true;
         $console = new Application;
         $console->setAutoExit(false);
