@@ -52,8 +52,7 @@ class linker
         $this->output = $output;
         $this->dialog = $dialog;
 
-        $this->prepare_dir('var/schemas');
-        $this->set_schema_location($this->basepath . '/var/schemas/');
+        $this->set_schema_location($this->prepare_dir('var/schemas') . '/');
     }
 
     public function get_links(string $repo_dir) : array
@@ -193,16 +192,15 @@ class linker
 
     public function remove_dangling_links() : void
     {
-        $to_check = array_filter([
+        $to_check = [
             $this->basepath . '/web/midcom-static',
             $this->basepath . '/var/themes',
             $this->schema_location
-        ], 'is_dir');
+        ];
         foreach ($to_check as $path) {
-            $iterator = new \DirectoryIterator($path);
-            foreach ($iterator as $child) {
-                if ($child->isLink() && !$child->getRealPath()) {
-                    $this->unlink($child->getPathname());
+            foreach (glob(rtrim($path, '/') . '/*') ?: [] as $child) {
+                if (is_link($child) && !file_exists($child)) {
+                    $this->unlink($child);
                 }
             }
         }
@@ -210,58 +208,25 @@ class linker
 
     private function get_static_links(string $repo_dir) : void
     {
-        $source = $repo_dir . self::STATIC_DIR;
-        if (!is_dir($source)) {
-            return;
-        }
-        $this->prepare_dir('web/midcom-static');
-        $static_basedir = $this->basepath . '/web/midcom-static';
-
-        $iterator = new \DirectoryIterator($source);
-        foreach ($iterator as $child) {
-            if (   $child->getType() == 'dir'
-                && !str_starts_with($child->getFileName(), '.')) {
-                $absolute_path = $child->getPathname();
-                $this->links[] = [
-                    'target' => Path::makeRelative($absolute_path, $static_basedir),
-                    'linkname' => $static_basedir . '/' . $child->getFilename(),
-                    'target_path' => $absolute_path
-                ];
+        $dirs = glob($repo_dir . self::STATIC_DIR . '/*', GLOB_ONLYDIR);
+        if ($dirs) {
+            $static_basedir = $this->prepare_dir('web/midcom-static');
+            foreach ($dirs as $dir) {
+                $this->add_link($dir, $static_basedir . '/' . basename($dir));
             }
         }
     }
 
     private function get_theme_links(string $repo_dir) : void
     {
-        $source = $repo_dir . self::THEMES_DIR;
-        if (!is_dir($source)) {
-            return;
-        }
-        $this->prepare_dir('web/midcom-static');
-        $this->prepare_dir('var/themes');
-        $static_basedir = $this->basepath . '/web/midcom-static';
-        $themes_dir = $this->basepath . '/var/themes';
-
-        $iterator = new \DirectoryIterator($source);
-        foreach ($iterator as $child) {
-            if (   $child->getType() == 'dir'
-                && !str_starts_with($child->getFileName(), '.')) {
-                // link theme
-                $absolute_path = $child->getPathname();
-                $this->links[] = [
-                    'target' => Path::makeRelative($absolute_path, $themes_dir),
-                    'linkname' => $themes_dir . '/' . $child->getFilename(),
-                    'target_path' => $absolute_path
-                ];
-
-                // link themes "static" folder
-                if (is_dir($child->getPathname() . '/static')) {
-                    $absolute_path = $child->getPathname() . '/static';
-                    $this->links[] = [
-                        'target' => Path::makeRelative($absolute_path, $static_basedir),
-                        'linkname' => $static_basedir . '/' . $child->getFilename(),
-                        'target_path' => $absolute_path
-                    ];
+        $themes = glob($repo_dir . self::THEMES_DIR . '/*', GLOB_ONLYDIR);
+        if ($themes) {
+            $static_basedir = $this->prepare_dir('web/midcom-static');
+            $themes_dir = $this->prepare_dir('var/themes');
+            foreach ($themes as $theme) {
+                $this->add_link($theme, $themes_dir . '/' . basename($theme));
+                if (is_dir($theme . '/static')) {
+                    $this->add_link($theme . '/static', $static_basedir . '/' . basename($theme));
                 }
             }
         }
@@ -269,24 +234,20 @@ class linker
 
     private function get_schema_links(string $repo_dir) : void
     {
-        $source = $repo_dir . self::SCHEMAS_DIR;
-        if (!is_dir($source)) {
-            return;
-        }
-
-        $iterator = new \DirectoryIterator($source);
-        foreach ($iterator as $child) {
-            if (   $child->getType() == 'file'
-                && !str_starts_with($child->getFileName(), '.')
-                && str_ends_with($child->getFilename(), '.xml')) {
-                $absolute_path = $child->getRealPath();
-                $this->links[] = [
-                    'target' => Path::makeRelative($absolute_path, $this->schema_location),
-                    'linkname' => $this->schema_location . $child->getFilename(),
-                    'target_path' => $absolute_path
-                ];
+        foreach (glob($repo_dir . self::SCHEMAS_DIR . '/*.xml') ?: [] as $file) {
+            if (is_file($file)) {
+                $this->add_link(realpath($file), $this->schema_location . basename($file));
             }
         }
+    }
+
+    private function add_link(string $target_path, string $linkname) : void
+    {
+        $this->links[] = [
+            'target' => Path::makeRelative($target_path, dirname($linkname)),
+            'linkname' => $linkname,
+            'target_path' => $target_path
+        ];
     }
 
     private function remove(string $path) : void
@@ -294,8 +255,10 @@ class linker
         (new Filesystem)->remove($path);
     }
 
-    private function prepare_dir(string $dir) : void
+    private function prepare_dir(string $dir) : string
     {
-        (new Filesystem)->mkdir($this->basepath . '/' . $dir);
+        $path = $this->basepath . '/' . $dir;
+        (new Filesystem)->mkdir($path);
+        return $path;
     }
 }
