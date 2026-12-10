@@ -74,7 +74,7 @@ class setup extends Command
         $this->_output = $output;
         $this->_input = $input;
 
-        $this->_setup = new helper($input, $output, $this->_basepath, $this->getHelperSet());
+        $this->_setup = new helper($input, $output, $this->_basepath, $this->getHelper('question'));
     }
 
     protected function execute(InputInterface $input, OutputInterface $output) : int

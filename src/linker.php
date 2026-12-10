@@ -10,7 +10,7 @@ namespace openpsa\installer;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
-use Symfony\Component\Console\Helper\HelperSet;
+use Symfony\Component\Console\Helper\QuestionHelper;
 use Symfony\Component\Console\Question\Question;
 
 /**
@@ -39,17 +39,17 @@ class linker
 
     private InputInterface $input;
     private OutputInterface $output;
-    private HelperSet $helperset;
+    private QuestionHelper $dialog;
 
     /**
      * @param string $basepath The root package path
      */
-    public function __construct(string $basepath, InputInterface $input, OutputInterface $output, HelperSet $helperset)
+    public function __construct(string $basepath, InputInterface $input, OutputInterface $output, QuestionHelper $dialog)
     {
         $this->basepath = $basepath;
         $this->input = $input;
         $this->output = $output;
-        $this->helperset = $helperset;
+        $this->dialog = $dialog;
 
         $this->prepare_dir('var/schemas');
         $this->set_schema_location($this->basepath . '/var/schemas/');
@@ -162,8 +162,7 @@ class linker
         if (!is_writeable(dirname($linkname))) {
             if ($this->readonly_behavior === null) {
                 $this->output->writeln('Directory <info>' . dirname($linkname) . '</info> is not writeable.');
-                $dialog = $this->helperset->get('question');
-                $reply = $dialog->ask($this->input, $this->output, new Question('<question>Please choose:</question> [<comment>(S)udo</comment>, (I)gnore, (A)bort] '));
+                $reply = $this->dialog->ask($this->input, $this->output, new Question('<question>Please choose:</question> [<comment>(S)udo</comment>, (I)gnore, (A)bort] '));
                 $this->readonly_behavior = strtolower(trim($reply));
             }
             switch ($this->readonly_behavior) {

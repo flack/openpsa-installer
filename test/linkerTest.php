@@ -7,7 +7,6 @@
  */
 
 use openpsa\installer\linker;
-use Symfony\Component\Console\Helper\HelperSet;
 use Symfony\Component\Console\Helper\QuestionHelper;
 use Symfony\Component\Console\Output\BufferedOutput;
 use Symfony\Component\Console\Output\OutputInterface;
@@ -43,9 +42,9 @@ class linkerTest extends TestCase
     protected $output;
 
     /**
-     * @var Symfony\Component\Console\Helper\HelperSet
+     * @var Symfony\Component\Console\Helper\QuestionHelper
      */
-    protected $helperset;
+    protected $dialog;
 
     private $paths = [];
 
@@ -55,7 +54,7 @@ class linkerTest extends TestCase
 
         $this->input = $this->createMock('Symfony\Component\Console\Input\InputInterface');
         $this->output = $this->createMock('Symfony\Component\Console\Output\OutputInterface');
-        $this->helperset = $this->createMock('Symfony\Component\Console\Helper\HelperSet');
+        $this->dialog = $this->createMock(QuestionHelper::class);
 
         $this->fs = new Filesystem;
         $this->fs->mkdir($this->basedir);
@@ -88,20 +87,20 @@ class linkerTest extends TestCase
         $this->fs->remove($this->basedir);
     }
 
-    private function _get_linker(?OutputInterface $output = null, ?HelperSet $helperset = null) : linker
+    private function _get_linker(?OutputInterface $output = null, ?QuestionHelper $dialog = null) : linker
     {
-        $linker = new linker($this->basedir, $this->input, $output ?? $this->output, $helperset ?? $this->helperset);
+        $linker = new linker($this->basedir, $this->input, $output ?? $this->output, $dialog ?? $this->dialog);
         $linker->set_schema_location($this->makepath(['var', 'schemas']) . DIRECTORY_SEPARATOR);
         return $linker;
     }
 
-    private function answering(string ...$answers) : HelperSet
+    private function answering(string ...$answers) : QuestionHelper
     {
         $helper = $this->createMock(QuestionHelper::class);
         $helper->expects($this->exactly(count($answers)))
             ->method('ask')
             ->willReturnOnConsecutiveCalls(...$answers);
-        return new HelperSet(['question' => $helper]);
+        return $helper;
     }
 
     private function skip_if_root() : void

@@ -13,7 +13,7 @@ use midgard\portable\driver;
 use midgard\portable\storage\connection;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
-use Symfony\Component\Console\Helper\HelperSet;
+use Symfony\Component\Console\Helper\QuestionHelper;
 use Symfony\Component\Console\Question\ConfirmationQuestion;
 use Symfony\Component\Console\Question\Question;
 use Symfony\Component\Console\Question\ChoiceQuestion;
@@ -37,16 +37,16 @@ class setup
      */
     protected string $_basepath;
 
-    protected HelperSet $_helperset;
+    protected QuestionHelper $_dialog;
 
     protected ?config $_config = null;
 
-    public function __construct(InputInterface $input, OutputInterface $output, string $basepath, HelperSet $helperset)
+    public function __construct(InputInterface $input, OutputInterface $output, string $basepath, QuestionHelper $dialog)
     {
         $this->_input = $input;
         $this->_output = $output;
         $this->_basepath = $basepath;
-        $this->_helperset = $helperset;
+        $this->_dialog = $dialog;
     }
 
     protected function _determine_config_path() : ?string
@@ -106,9 +106,7 @@ class setup
             $dbtype = $this->_input->getOption('dbtype');
         }
         if (empty($dbtype)) {
-            $dialog = $this->_helperset->get('question');
-            $question = new ChoiceQuestion('<question>DB type:</question>', ['MySQL', 'SQLite'], 0);
-            $dbtype = $dialog->ask($this->_input, $this->_output, $question);
+            $dbtype = $this->choose('DB type:', ['MySQL', 'SQLite']);
         }
 
         // Create a config file
@@ -116,9 +114,9 @@ class setup
         $config->dbtype = $dbtype;
 
         if ($config->dbtype == 'MySQL') {
-            $config->dbuser = $this->_ask('DB username:', $project_name);
-            $config->dbpass = $this->_ask_hidden('DB password:');
-            $config->database = $this->_ask('DB name:', $project_name);
+            $config->dbuser = $this->ask('DB username:', $project_name);
+            $config->dbpass = $this->ask_hidden('DB password:');
+            $config->database = $this->ask('DB name:', $project_name);
         } elseif ($config->dbtype == 'SQLite') {
             $config->dbdir = $this->_basepath . '/var';
             $config->database = $project_name;
@@ -140,7 +138,7 @@ class setup
         }
 
         try {
-            $linker = new linker($this->_basepath, $this->_input, $this->_output, $this->_helperset);
+            $linker = new linker($this->_basepath, $this->_input, $this->_output, $this->_dialog);
             $linker->link($target_path, $this->_basepath . '/config/midgard2.ini');
             $this->_output->writeln("Configuration file <info>" . $target_path . "</info> created.");
         } catch (\Exception $e) {
@@ -156,7 +154,7 @@ class setup
     {
         connection::set_autostart($autostart);
         if (   file_exists($this->_basepath . '/config/midgard-portable.inc.php')
-            && $this->_ask('Use existing configuration file <info>midgard-portable.inc.php</info> ?', true)) {
+            && $this->confirm('Use existing configuration file <info>midgard-portable.inc.php</info> ?')) {
             include $this->_basepath . '/config/midgard-portable.inc.php';
             return;
         }
@@ -205,24 +203,32 @@ class setup
         $console->run($input, $this->_output);
     }
 
-    protected function _ask(string $question, string|bool $default) : string|bool|null
+    private function ask(string $question, ?string $default = null) : ?string
     {
-        $dialog = $this->_helperset->get('question');
-        if (is_bool($default)) {
-            $question = new ConfirmationQuestion('<question>' . $question . '</question>', $default);
-        } else {
-            $question = new Question('<question>' . $question . '</question>', $default);
-        }
-        return $dialog->ask($this->_input, $this->_output, $question);
+        return $this->_ask(new Question('<question>' . $question . '</question>', $default));
     }
 
-    protected function _ask_hidden(string $question) : ?string
+    private function ask_hidden(string $question) : ?string
     {
-        $dialog = $this->_helperset->get('question');
         $question = new Question('<question>' . $question . '</question>');
         $question->setHidden(true);
         $question->setHiddenFallback(false);
-        return $dialog->ask($this->_input, $this->_output, $question);
+        return $this->_ask($question);
+    }
+
+    private function confirm(string $question, bool $default = true) : bool
+    {
+        return $this->_ask(new ConfirmationQuestion('<question>' . $question . '</question>', $default));
+    }
+
+    private function choose(string $question, array $choices) : string
+    {
+        return $this->_ask(new ChoiceQuestion('<question>' . $question . '</question>', $choices, 0));
+    }
+
+    private function _ask(Question $question) : mixed
+    {
+        return $this->_dialog->ask($this->_input, $this->_output, $question);
     }
 
     public static function prepare_project_directory(string $basedir) : void

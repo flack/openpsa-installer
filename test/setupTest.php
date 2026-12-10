@@ -8,7 +8,6 @@
 
 use openpsa\installer\setup;
 use openpsa\installer\midgard2\setup as setup_command;
-use Symfony\Component\Console\Helper\HelperSet;
 use Symfony\Component\Console\Helper\QuestionHelper;
 use Symfony\Component\Console\Input\ArrayInput;
 use Symfony\Component\Console\Output\BufferedOutput;
@@ -65,7 +64,7 @@ class setupTest extends TestCase
             ->method('ask')
             ->willReturnOnConsecutiveCalls(...$answers);
 
-        return new setup($input, $this->output, $this->basedir, new HelperSet(['question' => $helper]));
+        return new setup($input, $this->output, $this->basedir, $helper);
     }
 
     private function conf_dir() : string

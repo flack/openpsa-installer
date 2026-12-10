@@ -82,6 +82,6 @@ class installer extends base_installer
         $input = $class->getProperty("input");
         $output = $class->getProperty("output");
         $helperset = $class->getProperty("helperSet");
-        return new linker($dir, $input->getValue($io), $output->getValue($io), $helperset->getValue($io));
+        return new linker($dir, $input->getValue($io), $output->getValue($io), $helperset->getValue($io)->get('question'));
     }
 }

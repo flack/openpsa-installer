@@ -44,7 +44,7 @@ class rebuild extends Command
     protected function execute(InputInterface $input, OutputInterface $output) : int
     {
         $basepath = $this->basepath ?? realpath('./');
-        $linker = new linker($basepath, $input, $output, $this->getHelperSet());
+        $linker = new linker($basepath, $input, $output, $this->getHelper('question'));
         $linker->set_overwrite($input->getOption('force'));
 
         // dependencies first, root package last (same order as during composer install)
