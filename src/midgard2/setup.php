@@ -65,12 +65,6 @@ class setup extends Command
             ->addOption('dbtype', null, InputOption::VALUE_REQUIRED, 'DB type', 'MySQL');
     }
 
-    private function get_setup_strategy() : helper
-    {
-        $helperset = $this->getHelperSet();
-        return new \openpsa\installer\setup($this->_input, $this->_output, $this->_basepath, $helperset);
-    }
-
     protected function _initialize(InputInterface $input, OutputInterface $output) : void
     {
         if (empty($this->_basepath)) {
@@ -80,7 +74,7 @@ class setup extends Command
         $this->_output = $output;
         $this->_input = $input;
 
-        $this->_setup = $this->get_setup_strategy();
+        $this->_setup = new helper($input, $output, $this->_basepath, $this->getHelperSet());
     }
 
     protected function execute(InputInterface $input, OutputInterface $output) : int
