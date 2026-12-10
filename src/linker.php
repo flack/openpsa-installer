@@ -8,6 +8,7 @@
 
 namespace openpsa\installer;
 use Symfony\Component\Filesystem\Filesystem;
+use Symfony\Component\Filesystem\Path;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Console\Helper\QuestionHelper;
@@ -222,7 +223,7 @@ class linker
                 && !str_starts_with($child->getFileName(), '.')) {
                 $absolute_path = $child->getPathname();
                 $this->links[] = [
-                    'target' => $this->get_relative_path($absolute_path),
+                    'target' => Path::makeRelative($absolute_path, $static_basedir),
                     'linkname' => $static_basedir . '/' . $child->getFilename(),
                     'target_path' => $absolute_path
                 ];
@@ -248,7 +249,7 @@ class linker
                 // link theme
                 $absolute_path = $child->getPathname();
                 $this->links[] = [
-                    'target' => $this->get_relative_path($absolute_path),
+                    'target' => Path::makeRelative($absolute_path, $themes_dir),
                     'linkname' => $themes_dir . '/' . $child->getFilename(),
                     'target_path' => $absolute_path
                 ];
@@ -257,7 +258,7 @@ class linker
                 if (is_dir($child->getPathname() . '/static')) {
                     $absolute_path = $child->getPathname() . '/static';
                     $this->links[] = [
-                        'target' => $this->get_relative_path($absolute_path),
+                        'target' => Path::makeRelative($absolute_path, $static_basedir),
                         'linkname' => $static_basedir . '/' . $child->getFilename(),
                         'target_path' => $absolute_path
                     ];
@@ -280,7 +281,7 @@ class linker
                 && str_ends_with($child->getFilename(), '.xml')) {
                 $absolute_path = $child->getRealPath();
                 $this->links[] = [
-                    'target' => $this->get_relative_path($absolute_path),
+                    'target' => Path::makeRelative($absolute_path, $this->schema_location),
                     'linkname' => $this->schema_location . $child->getFilename(),
                     'target_path' => $absolute_path
                 ];
@@ -296,10 +297,5 @@ class linker
     private function prepare_dir(string $dir) : void
     {
         (new Filesystem)->mkdir($this->basepath . '/' . $dir);
-    }
-
-    private function get_relative_path(string $absolute_path, int $updir_count = 2) : string
-    {
-        return str_repeat('../', $updir_count) . substr($absolute_path, strlen($this->basepath) + 1);
     }
 }
