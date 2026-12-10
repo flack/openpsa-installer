@@ -59,11 +59,17 @@ class linksRebuildTest extends TestCase
         $app = new Application;
         $command = new rebuild;
         $app->addCommand($command);
-        $command->set_basepath($this->basedir);
 
         $tester = new CommandTester($command);
-        $tester->execute($input);
+        $tester->execute($input + ['--basepath' => $this->basedir]);
         return $tester;
+    }
+
+    public function testExecute_invalid_basepath()
+    {
+        $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionMessage('is not a directory');
+        $this->run_command(['--basepath' => $this->basedir . '/missing']);
     }
 
     public function testExecute()

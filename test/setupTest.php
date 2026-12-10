@@ -12,6 +12,7 @@ use Symfony\Component\Console\Helper\QuestionHelper;
 use Symfony\Component\Console\Input\ArrayInput;
 use Symfony\Component\Console\Output\BufferedOutput;
 use Symfony\Component\Filesystem\Filesystem;
+use openpsa\installer\projectdir;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -72,18 +73,9 @@ class setupTest extends TestCase
         return $this->home . '/.midgard2/conf.d/';
     }
 
-    public function testPrepare_project_directory()
-    {
-        setup::prepare_project_directory($this->basedir);
-
-        foreach (['config', 'var/cache', 'var/rcs', 'var/blobs', 'var/log', 'var/themes'] as $dir) {
-            $this->assertDirectoryExists($this->basedir . '/' . $dir);
-        }
-    }
-
     public function testCreate_config_sqlite()
     {
-        setup::prepare_project_directory($this->basedir);
+        projectdir::prepare($this->basedir);
         $config = $this->create_setup(['--dbtype' => 'SQLite', '--write-config' => true])->create_config();
 
         $project_name = basename($this->basedir);
@@ -101,7 +93,7 @@ class setupTest extends TestCase
 
     public function testCreate_config_does_not_write_by_default()
     {
-        setup::prepare_project_directory($this->basedir);
+        projectdir::prepare($this->basedir);
         $config = $this->create_setup(['--dbtype' => 'SQLite'])->create_config();
 
         $this->assertSame('SQLite', $config->dbtype);
@@ -111,7 +103,7 @@ class setupTest extends TestCase
 
     public function testCreate_config_mysql()
     {
-        setup::prepare_project_directory($this->basedir);
+        projectdir::prepare($this->basedir);
         $config = $this->create_setup(['--dbtype' => 'MySQL'], ['dbuser', 'secret', 'dbname'])->create_config();
 
         $this->assertSame('MySQL', $config->dbtype);
@@ -122,7 +114,7 @@ class setupTest extends TestCase
 
     public function testCreate_config_asks_for_dbtype()
     {
-        setup::prepare_project_directory($this->basedir);
+        projectdir::prepare($this->basedir);
         $config = $this->create_setup(['--dbtype' => ''], ['SQLite'])->create_config();
 
         $this->assertSame('SQLite', $config->dbtype);
@@ -147,7 +139,7 @@ class setupTest extends TestCase
 
     public function testPrepare_config_uses_project_config()
     {
-        setup::prepare_project_directory($this->basedir);
+        projectdir::prepare($this->basedir);
         $this->create_setup(['--dbtype' => 'SQLite', '--write-config' => true])->create_config();
         $this->output->fetch();
 
@@ -160,7 +152,7 @@ class setupTest extends TestCase
 
     public function testLoad_config_by_name()
     {
-        setup::prepare_project_directory($this->basedir);
+        projectdir::prepare($this->basedir);
         $this->create_setup(['config' => 'named_project', '--dbtype' => 'SQLite', '--write-config' => true])->create_config();
         $this->output->fetch();
 
@@ -172,7 +164,7 @@ class setupTest extends TestCase
 
     public function testLoad_config_unknown_name_creates_config()
     {
-        setup::prepare_project_directory($this->basedir);
+        projectdir::prepare($this->basedir);
         $config = $this->create_setup(['config' => 'new_project', '--dbtype' => 'SQLite', '--write-config' => true])->load_config();
 
         $this->assertStringContainsString('Configuration file new_project not found.', $this->output->fetch());
@@ -185,7 +177,7 @@ class setupTest extends TestCase
         if (function_exists('posix_getuid') && posix_getuid() === 0) {
             $this->markTestSkipped('File permissions are not enforced for root');
         }
-        setup::prepare_project_directory($this->basedir);
+        projectdir::prepare($this->basedir);
         $this->create_setup(['--dbtype' => 'SQLite', '--write-config' => true])->create_config();
         chmod($this->conf_dir() . basename($this->basedir), 0000);
 

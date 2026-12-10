@@ -19,7 +19,6 @@ use Symfony\Component\Console\Question\Question;
 use Symfony\Component\Console\Question\ChoiceQuestion;
 use Symfony\Component\Console\Application;
 use Symfony\Component\Console\Input\ArrayInput;
-use Symfony\Component\Filesystem\Filesystem;
 
 /**
  * Setup for midgard-portable
@@ -235,16 +234,5 @@ class setup
     private function _ask(Question $question) : mixed
     {
         return $this->dialog->ask($this->input, $this->output, $question);
-    }
-
-    public static function prepare_project_directory(string $basedir) : void
-    {
-        $fs = new Filesystem;
-        $fs->mkdir($basedir . '/config');
-        $fs->mkdir($basedir . '/var/cache');
-        $fs->mkdir($basedir . '/var/rcs');
-        $fs->mkdir($basedir . '/var/blobs');
-        $fs->mkdir($basedir . '/var/log');
-        $fs->mkdir($basedir . '/var/themes');
     }
 }

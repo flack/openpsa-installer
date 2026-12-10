@@ -67,8 +67,8 @@ class installer extends base_installer
      */
     public static function setup_root_package(Event $event) : void
     {
-        $basedir = realpath('./');
-        setup::prepare_project_directory($basedir);
+        $basedir = projectdir::get_basepath();
+        projectdir::prepare($basedir);
         $linker = self::get_linker($basedir, $event->getIO());
         if ($event->getName() === 'post-update-cmd') {
             $linker->remove_dangling_links();

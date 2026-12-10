@@ -6,12 +6,12 @@
  * @license http://www.gnu.org/licenses/lgpl.html GNU Lesser General Public License
  */
 
-use openpsa\installer\setup as helper;
 use openpsa\installer\midgard2\setup;
 use Symfony\Component\Console\Application;
 use Symfony\Component\Console\Tester\CommandTester;
 use Symfony\Component\Filesystem\Filesystem;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
+use openpsa\installer\projectdir;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -45,15 +45,14 @@ class midgard2SetupTest extends TestCase
     public function testExecute_sqlite()
     {
         $project = $this->basedir . '/project';
-        helper::prepare_project_directory($project);
+        projectdir::prepare($project);
 
         $app = new Application;
         $command = new setup;
         $app->addCommand($command);
-        $command->set_basepath($project);
 
         $tester = new CommandTester($command);
-        $status = $tester->execute(['--dbtype' => 'SQLite', '--write-config' => true]);
+        $status = $tester->execute(['--basepath' => $project, '--dbtype' => 'SQLite', '--write-config' => true]);
 
         $this->assertSame(0, $status, $tester->getDisplay());
         $display = $tester->getDisplay();
@@ -66,15 +65,14 @@ class midgard2SetupTest extends TestCase
     public function testExecute_sqlite_without_writing_config()
     {
         $project = $this->basedir . '/project';
-        helper::prepare_project_directory($project);
+        projectdir::prepare($project);
 
         $app = new Application;
         $command = new setup;
         $app->addCommand($command);
-        $command->set_basepath($project);
 
         $tester = new CommandTester($command);
-        $status = $tester->execute(['--dbtype' => 'SQLite']);
+        $status = $tester->execute(['--basepath' => $project, '--dbtype' => 'SQLite']);
 
         $this->assertSame(0, $status, $tester->getDisplay());
         $this->assertStringContainsString('Preparing SQLite storage', $tester->getDisplay());

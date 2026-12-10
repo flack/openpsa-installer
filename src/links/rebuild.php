@@ -14,6 +14,7 @@ use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
 use openpsa\installer\linker;
+use openpsa\installer\projectdir;
 
 /**
  * Removes and recreates all symlinks managed by the installer
@@ -26,24 +27,15 @@ use openpsa\installer\linker;
 #[AsCommand(name: 'links:rebuild', description: 'Delete and recreate all symlinks managed by the installer')]
 class rebuild extends Command
 {
-    /**
-     * The root package path
-     */
-    private ?string $basepath = null;
-
-    public function set_basepath(string $basepath) : void
-    {
-        $this->basepath = $basepath;
-    }
-
     protected function configure() : void
     {
+        $this->addOption('basepath', null, InputOption::VALUE_REQUIRED, 'Root package path (defaults to the current directory)');
         $this->addOption('force', 'f', InputOption::VALUE_NONE, 'Remove existing files, directories or links in place of managed links instead of skipping them');
     }
 
     protected function execute(InputInterface $input, OutputInterface $output) : int
     {
-        $basepath = $this->basepath ?? realpath('./');
+        $basepath = projectdir::get_basepath($input->getOption('basepath'));
         $linker = new linker($basepath, $input, $output, $this->getHelper('question'));
         $linker->set_overwrite($input->getOption('force'));
 

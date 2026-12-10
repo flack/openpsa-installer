@@ -290,14 +290,12 @@ class linker
 
     private function remove(string $path) : void
     {
-        $fs = new Filesystem;
-        $fs->remove($path);
+        (new Filesystem)->remove($path);
     }
 
     private function prepare_dir(string $dir) : void
     {
-        $fs = new Filesystem;
-        $fs->mkdir($this->basepath . '/' . $dir);
+        (new Filesystem)->mkdir($this->basepath . '/' . $dir);
     }
 
     private function get_relative_path(string $absolute_path, int $updir_count = 2) : string
