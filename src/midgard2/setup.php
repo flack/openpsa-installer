@@ -27,16 +27,10 @@ use openpsa\installer\setup as helper;
 #[AsCommand(name: 'midgard2:setup', description: 'Prepare Midgard2 database and project directory')]
 class setup extends Command
 {
-    protected InputInterface $_input;
-
-    protected OutputInterface $_output;
-
     /**
      * The root package path
      */
-    protected ?string $_basepath = null;
-
-    protected helper $_setup;
+    private ?string $basepath = null;
 
     public static function install(string $basepath, string $dbtype = 'MySQL') : int
     {
@@ -56,7 +50,7 @@ class setup extends Command
 
     public function set_basepath(string $basepath) : void
     {
-        $this->_basepath = $basepath;
+        $this->basepath = $basepath;
     }
 
     protected function configure() : void
@@ -66,24 +60,15 @@ class setup extends Command
             ->addOption('write-config', null, InputOption::VALUE_NONE, 'Write a newly created config to $HOME/.midgard2/conf.d and link it to config/midgard2.ini');
     }
 
-    protected function _initialize(InputInterface $input, OutputInterface $output) : void
-    {
-        if (empty($this->_basepath)) {
-            $this->_basepath = realpath('./');
-        }
-
-        $this->_output = $output;
-        $this->_input = $input;
-
-        $this->_setup = new helper($input, $output, $this->_basepath, $this->getHelper('question'));
-    }
-
     protected function execute(InputInterface $input, OutputInterface $output) : int
     {
-        $this->_initialize($input, $output);
+        if (empty($this->basepath)) {
+            $this->basepath = realpath('./');
+        }
 
-        $this->_setup->prepare_config();
-        $this->_setup->prepare_storage();
+        $setup = new helper($input, $output, $this->basepath, $this->getHelper('question'));
+        $setup->prepare_config();
+        $setup->prepare_storage();
 
         return 0;
     }

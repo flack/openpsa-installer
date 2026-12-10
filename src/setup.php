@@ -28,61 +28,61 @@ use Symfony\Component\Filesystem\Filesystem;
  */
 class setup
 {
-    protected InputInterface $_input;
+    private InputInterface $input;
 
-    protected OutputInterface $_output;
+    private OutputInterface $output;
 
     /**
      * The root package path
      */
-    protected string $_basepath;
+    private string $basepath;
 
-    protected QuestionHelper $_dialog;
+    private QuestionHelper $dialog;
 
-    protected ?config $_config = null;
+    private ?config $config = null;
 
     public function __construct(InputInterface $input, OutputInterface $output, string $basepath, QuestionHelper $dialog)
     {
-        $this->_input = $input;
-        $this->_output = $output;
-        $this->_basepath = $basepath;
-        $this->_dialog = $dialog;
+        $this->input = $input;
+        $this->output = $output;
+        $this->basepath = $basepath;
+        $this->dialog = $dialog;
     }
 
-    protected function _determine_config_path() : ?string
+    private function determine_config_path() : ?string
     {
-        $config_file = $this->_input->getArgument('config');
+        $config_file = $this->input->getArgument('config');
         if (   $config_file
             && (   !file_exists($config_file)
                 || !is_file($config_file))) {
             //The working theory here is that input was a filename, rather than a path
             $prefix = getenv('HOME') . '/.midgard2/conf.d/';
             if (!file_exists($prefix . $config_file)) {
-                $this->_output->writeln("Configuration file <info>" . $config_file . "</info> not found.");
+                $this->output->writeln("Configuration file <info>" . $config_file . "</info> not found.");
                 return null;
             }
             $config_file = $prefix . $config_file;
         } else {
-            $config_file = $this->_basepath . "/config/midgard2.ini";
+            $config_file = $this->basepath . "/config/midgard2.ini";
         }
         return $config_file;
     }
 
     public function prepare_config() : config
     {
-        $this->_config = $this->load_config();
-        return $this->_config;
+        $this->config = $this->load_config();
+        return $this->config;
     }
 
     public function load_config() : config
     {
-        $config_file = $this->_determine_config_path();
+        $config_file = $this->determine_config_path();
         // no config so far...
         if (!$config_file || !file_exists($config_file)) {
             return $this->create_config();
         }
 
-        $this->_output->writeln('Using config file found at <info>' . $config_file . '</info>');
+        $this->output->writeln('Using config file found at <info>' . $config_file . '</info>');
 
         $config = new config;
         if (!$config->read_file_at_path($config_file)) {
@@ -93,16 +93,16 @@ class setup
 
     public function create_config() : config
     {
-        $project_name = $this->_input->getArgument('config');
+        $project_name = $this->input->getArgument('config');
         if (!$project_name) {
-            $project_name = basename($this->_basepath);
+            $project_name = basename($this->basepath);
             // unittests
             if ($project_name == "__output") {
-                $project_name = basename(dirname($this->_basepath, 2)) . "_test";
+                $project_name = basename(dirname($this->basepath, 2)) . "_test";
             }
         }
 
-        $dbtype = $this->_input->getOption('dbtype');
+        $dbtype = $this->input->getOption('dbtype');
         if (empty($dbtype)) {
             $dbtype = $this->choose('DB type:', ['MySQL', 'SQLite']);
         }
@@ -116,20 +116,20 @@ class setup
             $config->dbpass = $this->ask_hidden('DB password:');
             $config->database = $this->ask('DB name:', $project_name);
         } elseif ($config->dbtype == 'SQLite') {
-            $config->dbdir = $this->_basepath . '/var';
+            $config->dbdir = $this->basepath . '/var';
             $config->database = $project_name;
         } else {
             throw new \Exception('Unsupported DB type ' . $config->dbtype);
         }
 
-        $config->blobdir = $this->_basepath . '/var/blobs';
-        $config->sharedir = $this->_basepath . '/var/schemas';
-        $config->vardir = $this->_basepath . '/var';
-        $config->cachedir = $this->_basepath . '/var/cache';
-        $config->logfilename = $this->_basepath . '/var/log/midgard.log';
+        $config->blobdir = $this->basepath . '/var/blobs';
+        $config->sharedir = $this->basepath . '/var/schemas';
+        $config->vardir = $this->basepath . '/var';
+        $config->cachedir = $this->basepath . '/var/cache';
+        $config->logfilename = $this->basepath . '/var/log/midgard.log';
         $config->loglevel = 'warn';
 
-        if ($this->_input->getOption('write-config')) {
+        if ($this->input->getOption('write-config')) {
             $this->save_config($config, $project_name);
         }
         return $config;
@@ -144,38 +144,38 @@ class setup
         }
 
         try {
-            $linker = new linker($this->_basepath, $this->_input, $this->_output, $this->_dialog);
-            $linker->link($target_path, $this->_basepath . '/config/midgard2.ini');
-            $this->_output->writeln("Configuration file <info>" . $target_path . "</info> created.");
+            $linker = new linker($this->basepath, $this->input, $this->output, $this->dialog);
+            $linker->link($target_path, $this->basepath . '/config/midgard2.ini');
+            $this->output->writeln("Configuration file <info>" . $target_path . "</info> created.");
         } catch (\Exception $e) {
             // For some strange reason, this happens in Travis. But the config was created successfully
             // (according to save_file()'s return value anyways), and the link is not essential,
             // so we print an error and continue
-            $this->_output->writeln("Configuration file <info>" . $project_name . "</info> was successfully created, but could not be linked: <error>" . $e->getMessage() . "</error>");
+            $this->output->writeln("Configuration file <info>" . $project_name . "</info> was successfully created, but could not be linked: <error>" . $e->getMessage() . "</error>");
         }
         return $config;
     }
 
-    public function prepare_connection(bool $autostart = true) : void
+    private function prepare_connection(bool $autostart = true) : void
     {
         connection::set_autostart($autostart);
-        if (   file_exists($this->_basepath . '/config/midgard-portable.inc.php')
+        if (   file_exists($this->basepath . '/config/midgard-portable.inc.php')
             && $this->confirm('Use existing configuration file <info>midgard-portable.inc.php</info> ?')) {
-            include $this->_basepath . '/config/midgard-portable.inc.php';
+            include $this->basepath . '/config/midgard-portable.inc.php';
             return;
         }
         $schema_dirs = [
-            $this->_basepath . '/var/schemas/',
+            $this->basepath . '/var/schemas/',
         ];
 
-        $driver = new driver($schema_dirs, $this->_basepath . '/var', '');
+        $driver = new driver($schema_dirs, $this->basepath . '/var', '');
 
         $db_config = [
-            'dbname' => $this->_config->database,
-            'user' => $this->_config->dbuser,
-            'password' => $this->_config->dbpass,
+            'dbname' => $this->config->database,
+            'user' => $this->config->dbuser,
+            'password' => $this->config->dbpass,
             'host' => 'localhost',
-            'driver' => ( ($this->_config->dbtype == 'MySQL') ? "pdo_mysql" : "pdo_sqlite" )
+            'driver' => ( ($this->config->dbtype == 'MySQL') ? "pdo_mysql" : "pdo_sqlite" )
         ];
 
         connection::initialize($driver, $db_config);
@@ -183,17 +183,17 @@ class setup
 
     public function prepare_storage() : void
     {
-        if (is_null($this->_config)) {
+        if (is_null($this->config)) {
             throw new \Exception("No config loaded");
         }
 
         $this->prepare_connection(false);
 
         $midgard = \midgard_connection::get_instance();
-        $this->_output->writeln('Preparing <info>' . $this->_config->dbtype . '</info> storage');
+        $this->output->writeln('Preparing <info>' . $this->config->dbtype . '</info> storage');
 
-        if (!$this->_config->create_blobdir()) {
-            throw new \Exception("Failed to create file attachment storage directory to {$this->_config->blobdir}:" . $midgard->get_error_string());
+        if (!$this->config->create_blobdir()) {
+            throw new \Exception("Failed to create file attachment storage directory to {$this->config->blobdir}:" . $midgard->get_error_string());
         }
 
         $input = new ArrayInput(['command' => 'schema']);
@@ -206,7 +206,7 @@ class setup
         $console = new Application;
         $console->setAutoExit(false);
         $console->addCommands([$schema]);
-        $console->run($input, $this->_output);
+        $console->run($input, $this->output);
     }
 
     private function ask(string $question, ?string $default = null) : ?string
@@ -234,7 +234,7 @@ class setup
 
     private function _ask(Question $question) : mixed
     {
-        return $this->_dialog->ask($this->_input, $this->_output, $question);
+        return $this->dialog->ask($this->input, $this->output, $question);
     }
 
     public static function prepare_project_directory(string $basedir) : void
