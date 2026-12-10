@@ -53,7 +53,7 @@ class midgard2SetupTest extends TestCase
         $command->set_basepath($project);
 
         $tester = new CommandTester($command);
-        $status = $tester->execute(['--dbtype' => 'SQLite']);
+        $status = $tester->execute(['--dbtype' => 'SQLite', '--write-config' => true]);
 
         $this->assertSame(0, $status, $tester->getDisplay());
         $display = $tester->getDisplay();
@@ -63,12 +63,32 @@ class midgard2SetupTest extends TestCase
         $this->assertDirectoryExists($project . '/var/blobs/F/F');
     }
 
+    public function testExecute_sqlite_without_writing_config()
+    {
+        $project = $this->basedir . '/project';
+        helper::prepare_project_directory($project);
+
+        $app = new Application;
+        $command = new setup;
+        $app->addCommand($command);
+        $command->set_basepath($project);
+
+        $tester = new CommandTester($command);
+        $status = $tester->execute(['--dbtype' => 'SQLite']);
+
+        $this->assertSame(0, $status, $tester->getDisplay());
+        $this->assertStringContainsString('Preparing SQLite storage', $tester->getDisplay());
+        $this->assertFileDoesNotExist($project . '/config/midgard2.ini');
+        $this->assertFileDoesNotExist($this->basedir . '/home/.midgard2/conf.d/project');
+        $this->assertDirectoryExists($project . '/var/blobs/F/F');
+    }
+
     public function testInstall_sqlite()
     {
         $project = $this->basedir . '/project';
 
         $this->assertSame(0, setup::install($project, 'SQLite'));
-        $this->assertFileExists($project . '/config/midgard2.ini');
+        $this->assertFileDoesNotExist($project . '/config/midgard2.ini');
         $this->assertDirectoryExists($project . '/var/blobs/F/F');
     }
 }

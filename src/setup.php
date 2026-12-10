@@ -102,9 +102,7 @@ class setup
             }
         }
 
-        if ($this->_input->hasOption('dbtype')) {
-            $dbtype = $this->_input->getOption('dbtype');
-        }
+        $dbtype = $this->_input->getOption('dbtype');
         if (empty($dbtype)) {
             $dbtype = $this->choose('DB type:', ['MySQL', 'SQLite']);
         }
@@ -131,6 +129,14 @@ class setup
         $config->logfilename = $this->_basepath . '/var/log/midgard.log';
         $config->loglevel = 'warn';
 
+        if ($this->_input->getOption('write-config')) {
+            $this->save_config($config, $project_name);
+        }
+        return $config;
+    }
+
+    private function save_config(config $config, string $project_name)
+    {
         $target_path = getenv('HOME') . '/.midgard2/conf.d/' . $project_name;
 
         if (!$config->save_file($project_name, true)) {

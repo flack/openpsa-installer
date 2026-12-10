@@ -62,7 +62,8 @@ class setup extends Command
     protected function configure() : void
     {
         $this->addArgument('config', InputArgument::OPTIONAL, 'Full path to Midgard2 config file')
-            ->addOption('dbtype', null, InputOption::VALUE_REQUIRED, 'DB type', 'MySQL');
+            ->addOption('dbtype', null, InputOption::VALUE_REQUIRED, 'DB type', 'MySQL')
+            ->addOption('write-config', null, InputOption::VALUE_NONE, 'Write a newly created config to $HOME/.midgard2/conf.d and link it to config/midgard2.ini');
     }
 
     protected function _initialize(InputInterface $input, OutputInterface $output) : void

@@ -84,7 +84,7 @@ class setupTest extends TestCase
     public function testCreate_config_sqlite()
     {
         setup::prepare_project_directory($this->basedir);
-        $config = $this->create_setup(['--dbtype' => 'SQLite'])->create_config();
+        $config = $this->create_setup(['--dbtype' => 'SQLite', '--write-config' => true])->create_config();
 
         $project_name = basename($this->basedir);
         $this->assertSame('SQLite', $config->dbtype);
@@ -97,6 +97,16 @@ class setupTest extends TestCase
         $this->assertFileExists($this->conf_dir() . $project_name);
         $this->assertTrue(is_link($this->basedir . '/config/midgard2.ini'));
         $this->assertSame(realpath($this->conf_dir() . $project_name), realpath($this->basedir . '/config/midgard2.ini'));
+    }
+
+    public function testCreate_config_does_not_write_by_default()
+    {
+        setup::prepare_project_directory($this->basedir);
+        $config = $this->create_setup(['--dbtype' => 'SQLite'])->create_config();
+
+        $this->assertSame('SQLite', $config->dbtype);
+        $this->assertFileDoesNotExist($this->conf_dir() . basename($this->basedir));
+        $this->assertFalse(is_link($this->basedir . '/config/midgard2.ini'));
     }
 
     public function testCreate_config_mysql()
@@ -129,7 +139,7 @@ class setupTest extends TestCase
     {
         // without the config dir, the link to config/midgard2.ini can't be created
         // the linker asks what to do about the non-writeable directory: abort
-        $config = $this->create_setup(['--dbtype' => 'SQLite'], ['a'])->create_config();
+        $config = $this->create_setup(['--dbtype' => 'SQLite', '--write-config' => true], ['a'])->create_config();
 
         $this->assertSame('SQLite', $config->dbtype);
         $this->assertStringContainsString('could not be linked', $this->output->fetch());
@@ -138,7 +148,7 @@ class setupTest extends TestCase
     public function testPrepare_config_uses_project_config()
     {
         setup::prepare_project_directory($this->basedir);
-        $this->create_setup(['--dbtype' => 'SQLite'])->create_config();
+        $this->create_setup(['--dbtype' => 'SQLite', '--write-config' => true])->create_config();
         $this->output->fetch();
 
         $config = $this->create_setup()->prepare_config();
@@ -151,7 +161,7 @@ class setupTest extends TestCase
     public function testLoad_config_by_name()
     {
         setup::prepare_project_directory($this->basedir);
-        $this->create_setup(['config' => 'named_project', '--dbtype' => 'SQLite'])->create_config();
+        $this->create_setup(['config' => 'named_project', '--dbtype' => 'SQLite', '--write-config' => true])->create_config();
         $this->output->fetch();
 
         $config = $this->create_setup(['config' => 'named_project'])->load_config();
@@ -163,7 +173,7 @@ class setupTest extends TestCase
     public function testLoad_config_unknown_name_creates_config()
     {
         setup::prepare_project_directory($this->basedir);
-        $config = $this->create_setup(['config' => 'new_project', '--dbtype' => 'SQLite'])->load_config();
+        $config = $this->create_setup(['config' => 'new_project', '--dbtype' => 'SQLite', '--write-config' => true])->load_config();
 
         $this->assertStringContainsString('Configuration file new_project not found.', $this->output->fetch());
         $this->assertSame('new_project', $config->database);
@@ -176,7 +186,7 @@ class setupTest extends TestCase
             $this->markTestSkipped('File permissions are not enforced for root');
         }
         setup::prepare_project_directory($this->basedir);
-        $this->create_setup(['--dbtype' => 'SQLite'])->create_config();
+        $this->create_setup(['--dbtype' => 'SQLite', '--write-config' => true])->create_config();
         chmod($this->conf_dir() . basename($this->basedir), 0000);
 
         $this->expectException(\Exception::class);
